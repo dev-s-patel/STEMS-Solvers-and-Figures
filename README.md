@@ -2,7 +2,11 @@
 
 Numerical collocation solvers, Sturm-Liouville spectral eigensolvers, coupled Skyrme-Dirac boundary-value integrators, relativistic Levinson phase-shift checks, and figure-generation pipelines accompanying:
 
+<<<<<<< HEAD
 > **Dev S. Patel**, *Spacetime Topological Emergent Micro-Solitons: Chiral-Frame Stability, Spin-1/2 Quantization, and Gauged Skyrme-Maxwell Electrodynamics*, Zenodo Preprint (2026), [`doi: 10.5281/zenodo.23375614`](https://doi.org/10.5281/zenodo.23375614).
+=======
+> **Dev S. Patel**, *Spacetime Topological Emergent Micro-Solitons: Chiral-Frame Stability, Spin-1/2 Quantization, and Gauged Skyrme-Maxwell Electrodynamics*, Zenodo Preprint (2026), [`doi: 10.5281/zenodo.24283439`](https://doi.org/10.5281/zenodo.24283439).
+>>>>>>> 014ced18e82d5a65bd298c36aa1865b85c2369a8
 
 ## Repository Structure
 
