@@ -103,5 +103,5 @@ ax2.legend(fontsize=8.0, loc="lower right")
 ax2.grid(True, alpha=0.3)
 
 plt.tight_layout()
-plt.savefig("TWIST_Spinor_Overlap.png")
+plt.savefig("STEMS_Spinor_Overlap.png")
 plt.close(fig)

@@ -90,5 +90,5 @@ axes[1].set(ylim=(-0.2, 4.0),
 axes[1].legend(fontsize=8, loc="upper left")
 
 plt.tight_layout()
-plt.savefig("TWIST_Spectral_Diagnostics.png")
+plt.savefig("STEMS_Spectral_Diagnostics.png")
 plt.close(fig)
