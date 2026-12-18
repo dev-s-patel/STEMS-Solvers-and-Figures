@@ -1,4 +1,4 @@
-# Spacetime Topological Emergent Micro-Solitons: Numerical Verification Suite
+# Spacetime Topological Emergent Micro-Solitons: Numerical Suite
 
 [![Zenodo Concept DOI](https://img.shields.io/badge/Zenodo%20Concept%20DOI-10.5281%2Fzenodo.23375614-0f4c81)](https://doi.org/10.5281/zenodo.23375614)
 [![Zenodo Software (v2.0)](https://img.shields.io/badge/Zenodo%20Software%20(v2.0)-10.5281%2Fzenodo.25253098-1b7837)](https://doi.org/10.5281/zenodo.25253098)
