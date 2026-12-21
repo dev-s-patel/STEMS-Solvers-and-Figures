@@ -11,6 +11,7 @@ Numerical collocation solvers, Sturm–Liouville spectral eigensolvers, coupled 
 
 ## Repository Structure
 
+```text
 STEMS-Solvers-and-Figures/
 |-- 01_Soliton_Stability_and_BVP/
 |   |-- run_stems_soliton_solver.py
@@ -23,6 +24,9 @@ STEMS-Solvers-and-Figures/
 |-- 03_Skyrme_Maxwell_Electrodynamics/
 |   |-- run_gauged_skyrme_maxwell_chiral_soliton.py
 |   |-- Gauged_Skyrme_Maxwell.png
+```
+
+---
 
 ## Quick Reproduction
 
