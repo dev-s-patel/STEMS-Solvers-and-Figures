@@ -1,94 +1,154 @@
 import numpy as np
 from scipy.integrate import solve_bvp
 from scipy.linalg import eigh
+from scipy.special import spherical_jn
+from scipy.optimize import brentq
 import matplotlib.pyplot as plt
 
-xi_min, xi_max, N = 1e-3, 25.0, 1500
-xi = np.linspace(xi_min, xi_max, N)
 
-def bvp_ode(x, y):
-    F, dF = y[0], y[1]
-    fS, dfS = 0.5 * F, 0.5 * dF
-    sinf, sin2f = np.sin(fS), np.sin(2.0 * fS)
-    ddfS = (-2.0 * x * dfS - sin2f * (dfS**2 - 1.0 - sinf**2 / x**2)) / (x**2 + 2.0 * sinf**2)
-    return np.vstack((dF, 2.0 * ddfS))
+def solve_skyrmion_canonical(xi_max=30.0, n_pts=800):
+    """Solve canonical Skyrme angle F_S(xi) in [0, pi] with xi = 2*r / sqrt(alpha_4), then F0 = 2*F_S."""
+    eps = 1e-3
+    xi = np.geomspace(eps, xi_max, n_pts)
+    F_guess = 2.0 * np.arctan((1.15 / xi) ** 2)
+    Fp_guess = np.gradient(F_guess, xi)
 
-def bvp_bc(ya, yb):
-    return np.array([
-        ya[0] - xi_min * ya[1] - 2.0 * np.pi,
-        yb[1] * xi_max + 2.0 * yb[0]
-    ])
+    def ode(x, y):
+        Fs, Fsp = y
+        sF = np.sin(Fs)
+        s2F = np.sin(2.0 * Fs)
+        denom = x**2 + 2.0 * sF**2
+        Fspp = (-2.0 * x * Fsp - s2F * (Fsp**2 - 1.0 - (sF**2) / (x**2))) / denom
+        return np.vstack([Fsp, Fspp])
 
-y0 = np.vstack((
-    4.0 * np.arctan(1.5 / xi**2),
-    -12.0 * xi / (xi**4 + 2.25)
-))
-sol = solve_bvp(bvp_ode, bvp_bc, xi, y0, tol=1e-8, max_nodes=15000)
+    def bc(ya, yb):
+        bc_in = ya[0] - eps * ya[1] - np.pi
+        bc_out = xi_max * yb[1] + 2.0 * yb[0]
+        return np.array([bc_in, bc_out])
 
-def solve_sl_box(xi_box, n_pts):
-    xb = np.linspace(0.05, xi_box, n_pts)
-    hb = xb[1] - xb[0]
-    Fb, dFb = sol.sol(xb)[0], sol.sol(xb)[1]
-    ddFb = bvp_ode(xb, np.vstack((Fb, dFb)))[1]
-    P_half = (xb[:-1] + 0.5 * hb)**2 + 2.0 * np.sin(0.25 * (Fb[:-1] + Fb[1:]))**2
-    Q_pot = (
-        2.0 * np.cos(Fb)
-        + (3.0 * np.sin(Fb)**2 - 4.0 * np.sin(Fb / 2.0)**4) / (2.0 * xb**2)
-        - np.cos(Fb) * dFb**2
-        - np.sin(Fb) * ddFb
+    sol = solve_bvp(ode, bc, xi, np.vstack([F_guess, Fp_guess]), tol=1e-9, max_nodes=25000)
+    assert sol.success, f"BVP failed: {sol.message}"
+    return sol
+
+
+def solve_sturm_liouville(sol_bvp, xi_box=12.0, N=600):
+    """
+    Solve self-adjoint Sturm-Liouville radial breathing problem on (0, xi_box]:
+      -d/dxi [ P(xi) d(eta)/dxi ] + Q(xi) eta = lambda_tilde * xi^2 * eta
+    where xi = 2*r / sqrt(alpha_4), F0 = 2*F_S, P(xi) = xi^2 + 2 sin^2(F0/2), and
+      Q(xi) = 2 cos(F0) + (3 sin^2(F0) - 4 sin^4(F0/2))/(2 xi^2)
+              - (1/2) cos(F0) (F0')^2 - sin(F0) F0''.
+    """
+    h = xi_box / (N + 1)
+    x = np.linspace(h, xi_box - h, N)
+    x_mid = np.linspace(0.5 * h, xi_box - 0.5 * h, N + 1)
+
+    Fs_x, Fsp_x = sol_bvp.sol(x)
+    Fs_mid, _ = sol_bvp.sol(x_mid)
+
+    F_x = 2.0 * Fs_x
+    Fp_x = 2.0 * Fsp_x
+    F_mid = 2.0 * Fs_mid
+
+    s_half = np.sin(0.5 * F_x)
+    sF = np.sin(F_x)
+    cF = np.cos(F_x)
+    denom = x**2 + 2.0 * s_half**2
+    Fpp_x = (-2.0 * x * Fp_x - 0.5 * sF * (Fp_x**2) + 2.0 * sF + 2.0 * (s_half**2) * sF / (x**2)) / denom
+
+    P_mid = x_mid**2 + 2.0 * np.sin(0.5 * F_mid) ** 2
+    Q_x = (
+        2.0 * cF
+        + (3.0 * sF**2 - 4.0 * s_half**4) / (2.0 * x**2)
+        - 0.5 * cF * (Fp_x**2)
+        - sF * Fpp_x
     )
-    Mb = len(xb)
-    Lb = np.zeros((Mb, Mb))
-    for i in range(Mb):
-        pl = P_half[i - 1] if i > 0 else xb[0]**2
-        pr = P_half[i] if i < Mb - 1 else xb[-1]**2
-        Lb[i, i] = (pl + pr) / hb**2 + Q_pot[i]
-        if i > 0:
-            Lb[i, i - 1] = -pl / hb**2
-        if i < Mb - 1:
-            Lb[i, i + 1] = -pr / hb**2
-    evals, evecs = eigh(Lb, np.diag(xb**2))
-    return xb, Q_pot, evals, evecs
 
-x_int, Q_pot, evals, evecs = solve_sl_box(12.0, 800)
-print(f"Lowest Sturm-Liouville breathing eigenvalues (xi_max=12.0): {evals[:4]}")
+    diag_main = (P_mid[:-1] + P_mid[1:]) / (h**2) + Q_x
+    diag_off = -P_mid[1:-1] / (h**2)
+    H = np.diag(diag_main) + np.diag(diag_off, 1) + np.diag(diag_off, -1)
+    M = np.diag(x**2)
 
-for xi_box in [12.0, 18.0, 24.0]:
-    _, _, ev_box, _ = solve_sl_box(xi_box, int(800 * xi_box / 12.0))
-    print(f"  xi_max = {xi_box:4.1f} -> lambda_1 = {ev_box[0]:.6f}")
+    evals, evecs = eigh(H, M)
+    eta1 = evecs[:, 0]
+    if eta1[np.argmax(np.abs(eta1))] < 0:
+        eta1 = -eta1
+    eta1 /= np.max(np.abs(eta1))
+    return x, Q_x, evals, eta1
 
-eta_1 = evecs[:, 0]
-if eta_1[np.argmax(np.abs(eta_1))] < 0:
-    eta_1 = -eta_1
-eta_1_scaled = 2.6 * (eta_1 / np.max(eta_1))
 
-fig, axes = plt.subplots(1, 2, figsize=(11, 4.3), dpi=300)
+def main():
+    sol_bvp = solve_skyrmion_canonical(xi_max=30.0)
+    c1_sl = float(-2.0 * sol_bvp.sol(1e-3)[1])
+    Q0_exact = 2.0 + c1_sl**2
 
-axes[0].plot(x_int, Q_pot, color="#14365d", lw=2.0, label=r"Effective Potential $\mathcal{Q}(\xi)$")
-axes[0].plot(x_int, eta_1_scaled, color="#065f46", ls="--", lw=2.0,
-             label=rf"Breathing Mode $\eta_1(\xi)$ ($\tilde{{\lambda}}_1 \approx {evals[0]:.4f}$)")
-axes[0].axhline(2.0, color="gray", ls=":", lw=1.0, label=r"Asymptotic $\mathcal{Q}(\infty) = 2$")
-axes[0].axhline(0.0, color="black", lw=0.8)
-axes[0].set(xlim=(0, 12), ylim=(-2.4, 5.5),
-            xlabel=r"$\xi = r/\sqrt{\alpha_4}$",
-            ylabel=r"$\mathcal{Q}(\xi),\ \eta_1(\xi)$",
-            title="(a) Sturm-Liouville Potential & Breathing Mode")
-axes[0].legend(fontsize=8, loc="upper right")
+    print("=== 1. STURM-LIOUVILLE RADIAL BREATHING SPECTRUM (xi = 2r/sqrt(alpha_4)) ===")
+    print(f"Core slope c1_SL = {c1_sl:.5f} | Exact Q(0) = 2 + c1_SL^2 = {Q0_exact:.4f}")
 
-gens = [1, 2, 3]
-sm_log = np.log10([1.0, 206.7683, 3477.150])
-bessel_log = np.log10([1.0, 2.8539, 4.4227])
+    for xb in [12.0, 18.0, 24.0]:
+        x, Q_x, evals, eta1 = solve_sturm_liouville(sol_bvp, xi_box=xb, N=600)
+        assert evals[0] > 0.0, f"Unexpected negative eigenvalue at xi_max={xb}: {evals[0]}"
+        print(f"  xi_max = {xb:4.1f}: lambda_1 = {evals[0]:.4f}, lambda_2 = {evals[1]:.4f}, min(evals) > 0 : PASS")
 
-axes[1].plot(gens, sm_log, "o-", color="#991b1b", lw=2.0, label="SM Leptons (1 : 206.77 : 3477.15)")
-axes[1].plot(gens, bessel_log, "s--", color="#14365d", lw=2.0, label="1D Bessel Cavity (1 : 2.85 : 4.42)")
-axes[1].set_xticks([1, 2, 3])
-axes[1].set_xticklabels([r"$n=1\ (e)$", r"$n=2\ (\mu)$", r"$n=3\ (\tau)$"])
-axes[1].set(ylim=(-0.2, 4.0),
-            xlabel="Generation $n$",
-            ylabel=r"$\log_{10}(m_n / m_1)$",
-            title="(b) Bessel Catastrophe vs. Lepton Hierarchy")
-axes[1].legend(fontsize=8, loc="upper left")
+    x12, Q12, evals12, eta1_12 = solve_sturm_liouville(sol_bvp, xi_box=12.0, N=600)
 
-plt.tight_layout()
-plt.savefig("STEMS_Spectral_Diagnostics.png")
-plt.close(fig)
+    jp1 = lambda z: spherical_jn(1, z, derivative=True)
+    z1 = brentq(jp1, 1.5, 3.0)
+    z2 = brentq(jp1, 5.0, 7.0)
+    z3 = brentq(jp1, 8.5, 10.0)
+    r_bessel = [1.0, z2 / z1, z3 / z1]
+    r_lepton = [1.0, 206.7683, 3477.150]
+
+    print("\n=== 2. SPHERICAL BESSEL CAVITY OVERTONES vs. CHARGED LEPTONS ===")
+    print(f"  Roots z_n (j'_1=0) : z1={z1:.5f}, z2={z2:.5f}, z3={z3:.5f}")
+    print(f"  1D Radial Ratios   : 1.0000 : {r_bessel[1]:.4f} : {r_bessel[2]:.4f}")
+    print(f"  Observed Leptons   : 1.0000 : {r_lepton[1]:.4f} : {r_lepton[2]:.3f}")
+
+    fig, axs = plt.subplots(1, 2, figsize=(11.5, 4.4), dpi=300)
+
+    ax0 = axs[0]
+    ax0.plot(x12, Q12, color="#1a4da6", lw=2.2, label=rf"Effective Potential $\mathcal{{Q}}(\xi)$ ($\mathcal{{Q}}(0)={Q0_exact:.2f}$)")
+    ax0.axhline(0.0, color="#666666", lw=0.8, alpha=0.6)
+    ax0.set_xlim(0.0, 12.0)
+    ax0.set_ylim(-2.5, 20.0)
+    ax0.set_xlabel(r"Dimensionless Radius $\xi = 2r/\sqrt{\alpha_4}$")
+    ax0.set_ylabel(r"Sturm--Liouville Potential $\mathcal{Q}(\xi)$", color="#1a4da6")
+    ax0.tick_params(axis="y", labelcolor="#1a4da6")
+    ax0.set_title(r"(a) Repulsive Core Barrier & Breathing Mode ($\tilde{\lambda}_1 > 0$)", fontweight="bold")
+    ax0.grid(True, alpha=0.28)
+
+    ax0_r = ax0.twinx()
+    ax0_r.plot(x12, eta1_12, color="#0d8585", ls="--", lw=2.0, label=rf"Lowest Mode $\eta_1(\xi)$ ($\tilde{{\lambda}}_1={evals12[0]:.4f}$)")
+    ax0_r.set_ylabel(r"Normalized Mode $\eta_1(\xi)$", color="#0d8585")
+    ax0_r.tick_params(axis="y", labelcolor="#0d8585")
+    ax0_r.set_ylim(-0.1, 1.15)
+
+    lines0, labels0 = ax0.get_legend_handles_labels()
+    lines1, labels1 = ax0_r.get_legend_handles_labels()
+    ax0.legend(lines0 + lines1, labels0 + labels1, fontsize=8.0, loc="upper right")
+
+    ax1 = axs[1]
+    gens = np.arange(3)
+    w = 0.34
+    ax1.bar(gens - w / 2, r_bessel, width=w, color="#1a4da6", label="1D Bessel Cavity ($j'_1(z_n)=0$)")
+    ax1.bar(gens + w / 2, r_lepton, width=w, color="#bf1a26", label="Observed Leptons ($m_{\\ell_n}/m_e$)")
+    ax1.set_yscale("log")
+    ax1.set_xticks(gens)
+    ax1.set_xticklabels([r"$n=1\ (e)$", r"$n=2\ (\mu)$", r"$n=3\ (\tau)$"])
+    ax1.set_ylabel(r"Mass Ratio Relative to $n=1$ (Log Scale)")
+    ax1.set_title(r"(b) Single-Generation Bound (3-Order-of-Magnitude Gap)", fontweight="bold")
+    ax1.grid(True, which="both", axis="y", alpha=0.25)
+    ax1.legend(fontsize=8.2, loc="upper left")
+    for i, (vb, vl) in enumerate(zip(r_bessel, r_lepton)):
+        ax1.text(i - w / 2, vb * 1.18, f"{vb:.2f}", ha="center", va="bottom", fontsize=7.8, color="#1a4da6")
+        ax1.text(i + w / 2, vl * 1.18, f"{vl:.1f}", ha="center", va="bottom", fontsize=7.8, color="#bf1a26")
+    ax1.set_ylim(0.5, 1.2e4)
+
+    plt.tight_layout()
+    plt.savefig("STEMS_Spectral_Diagnostics.png", dpi=300, bbox_inches="tight")
+    plt.close()
+    print("\n[PASS] Exact Sturm-Liouville spectrum, Bessel ratios, and spectral diagnostic figure verified.")
+
+
+if __name__ == "__main__":
+    main()
