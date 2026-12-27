@@ -1,9 +1,9 @@
 # Chiral-Frame Skyrme–Maxwell Solitons: Stability, Coupled Dirac Spectral Flow, and Electromagnetic Form Factors — Verification Suite
 
-[![Zenodo Concept DOI](https://img.shields.io/static/v1?label=Zenodo%20Concept%20DOI&message=10.5281/zenodo.23375614&color=blue)](https://doi.org/10.5281/zenodo.23375614)
-[![Zenodo Software](https://img.shields.io/static/v1?label=Zenodo%20Software&message=10.5281/zenodo.25253097&color=007ec6)](https://doi.org/10.5281/zenodo.25253097)
-[![ORCID](https://img.shields.io/static/v1?label=ORCID&message=0009-0003-1557-244X&color=a6ce39)](https://orcid.org/0009-0003-1557-244X)
-[![Python](https://img.shields.io/static/v1?label=Python&message=3.8%2B&color=3776ab)](https://www.python.org/)
+[![Zenodo Concept DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23375614.svg)](https://doi.org/10.5281/zenodo.23375614)
+[![Zenodo Software](https://zenodo.org/badge/DOI/10.5281/zenodo.25253097.svg)](https://doi.org/10.5281/zenodo.25253097)
+[![ORCID](https://img.shields.io/badge/ORCID-0009--0003--1557--244X-a6ce39)](https://orcid.org/0009-0003-1557-244X)
+[![Python](https://img.shields.io/badge/Python-3.8%2B-3776ab)](https://www.python.org/)
 
 Fourth-order Lobatto IIIA boundary-value collocation solvers, Sturm–Liouville radial breathing eigensolvers, coupled Skyrme–Dirac boundary-value integrators, relativistic Levinson spectral-flow verifiers, chiral one-loop core polarization (`SymPy`) proofs, and publication figure pipelines accompanying:
 
