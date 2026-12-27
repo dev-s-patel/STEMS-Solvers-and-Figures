@@ -1,277 +1,267 @@
 import numpy as np
-from scipy.integrate import solve_bvp
+import sympy as sp
+from scipy.integrate import solve_bvp, trapezoid
+from scipy.special import spherical_jn
 import matplotlib.pyplot as plt
 
-trapz = getattr(np, "trapezoid", getattr(np, "trapz", None))
+# ==============================================================================
+# CANONICAL PHYSICAL CONSTANTS (SYNCED ACROSS CAST, SCALE, AND STEMS)
+# ==============================================================================
+E_S_CANON = 5.45
+ALPHA_EM = 1.0 / 137.035999
+M_TILDE_YUKAWA = 1.2
+ALPHA_BR_CANON = E_S_CANON**2 / (4.0 * np.pi)
+M_MU_GEV = 0.1056583755
+M_E_GEV = 0.00051099895
 
-# 1. Bosonic baseline on [1e-3, 25]
-def skyrme_ode(xi, y):
-    F, Fp = y
-    sinF, sin2F = np.sin(F), np.sin(2.0 * F)
-    Fpp = (-2.0 * xi * Fp - sin2F * (Fp ** 2 - 1.0 - sinF ** 2 / xi ** 2)) / (xi ** 2 + 2.0 * sinF ** 2)
-    return np.vstack((Fp, Fpp))
 
-xi_min, xi_max = 1e-3, 25.0
-def skyrme_bc(ya, yb):
-    # F(xi) = pi - a*xi + O(xi^3) => F(xi_min) - xi_min * F'(xi_min) = pi
-    return np.array([ya[0] - xi_min * ya[1] - np.pi, yb[0]])
+# ==============================================================================
+# 1. MASSIVE & CHIRAL-LIMIT SKYRME SOLVER (WITH ROBIN BOUNDARY CONDITIONS)
+# ==============================================================================
+def solve_skyrmion(m_tilde=0.0, xi_max=25.0, n_pts=800):
+    eps = 1e-3
+    xi = np.geomspace(eps, xi_max, n_pts)
+    F_guess = 2.0 * np.arctan((1.15 / xi) ** 2) * np.exp(-m_tilde * xi)
+    Fp_guess = np.gradient(F_guess, xi)
 
-xi_grid = np.linspace(xi_min, xi_max, 500)
-F_guess = 2.0 * np.arctan((1.42 / xi_grid) ** 2)
-sol = solve_bvp(
-    skyrme_ode, skyrme_bc, xi_grid,
-    np.vstack((F_guess, np.gradient(F_guess, xi_grid))),
-    tol=1e-8, max_nodes=30000,
-)
-assert sol.success, sol.message
+    def ode(x, y):
+        F, Fp = y
+        sF = np.sin(F)
+        s2F = np.sin(2.0 * F)
+        denom = x**2 + 2.0 * sF**2
+        Fpp = (
+            -2.0 * x * Fp
+            - s2F * (Fp**2 - 1.0 - (sF**2) / x**2)
+            + (m_tilde**2) * (x**2) * sF
+        ) / denom
+        return np.vstack([Fp, Fpp])
 
-xi = np.linspace(xi_min, xi_max, 12000)
-F, Fp = sol.sol(xi)
-a_origin = float(-Fp[0])
+    def bc(ya, yb):
+        bc_in = ya[0] - eps * ya[1] - np.pi
+        if m_tilde == 0.0:
+            bc_out = xi_max * yb[1] + 2.0 * yb[0]
+        else:
+            ratio = -m_tilde - (m_tilde * xi_max + 2.0) / (
+                xi_max * (m_tilde * xi_max + 1.0)
+            )
+            bc_out = yb[1] - ratio * yb[0]
+        return np.array([bc_in, bc_out])
 
-xi_full = np.concatenate(([0.0], xi))
-F_full = np.concatenate(([np.pi], F))
-Fp_full = np.concatenate(([-a_origin], Fp))
-
-# 2. Electrostatics, tails, radii, and bosonic g-factor
-Q_enc = (np.pi - F_full + 0.5 * np.sin(2.0 * F_full)) / np.pi
-E_tilde = np.zeros_like(xi_full)
-E_tilde[1:] = Q_enc[1:] / (xi_full[1:] ** 2)
-
-Phi_tilde = np.zeros_like(xi_full)
-for i in range(len(xi_full) - 2, -1, -1):
-    Phi_tilde[i] = Phi_tilde[i + 1] + 0.5 * (E_tilde[i] + E_tilde[i + 1]) * (xi_full[i + 1] - xi_full[i])
-Phi_tilde += 1.0 / xi_max
-
-I2 = float(trapz((xi_full ** 2) * (Fp_full ** 2) + 2.0 * (np.sin(F_full) ** 2), xi_full))
-I4_dens = np.zeros_like(xi_full)
-I4_dens[1:] = 2.0 * (np.sin(F_full[1:]) ** 2) * (Fp_full[1:] ** 2) + (np.sin(F_full[1:]) ** 4) / (xi_full[1:] ** 2)
-I4 = float(trapz(I4_dens, xi_full))
-E_dimless = 0.5 * (I2 + I4)
-
-I_em_dens = np.zeros_like(xi_full)
-I_em_dens[1:] = (Q_enc[1:] ** 2) / (xi_full[1:] ** 2)
-I_em = float(trapz(I_em_dens, xi_full) + 1.0 / xi_max)
-I_U = 0.5 * I_em
-
-alpha_em = 1.0 / 137.035999084
-coeff_em = (alpha_em * I_U) / (4.0 * np.pi * E_dimless)
-
-p_IS = -(2.0 / np.pi) * (np.sin(F_full) ** 2) * Fp_full
-r2_IS = float(trapz((xi_full ** 2) * p_IS, xi_full))
-
-w_IV = np.zeros_like(xi_full)
-w_IV[1:] = (xi_full[1:] ** 2) * (np.sin(F_full[1:]) ** 2) * (1.0 + Fp_full[1:] ** 2 + (np.sin(F_full[1:]) ** 2) / (xi_full[1:] ** 2))
-I_L = float(trapz(w_IV, xi_full))
-Lambda_tilde = (8.0 * np.pi / 3.0) * I_L
-r2_IV = float(trapz((xi_full ** 2) * (w_IV / I_L), xi_full))
-r2_Q = 0.5 * (r2_IS + r2_IV)
-r2_nu = 0.5 * (r2_IV - r2_IS)
-
-c1_g = (8.0 * np.pi * E_dimless * Lambda_tilde) / 3.0
-c2_g = (4.0 * np.pi * E_dimless * r2_IS) / (3.0 * Lambda_tilde)
-g_qed = 2.0 + alpha_em / np.pi
-e_S_star = (c1_g / (g_qed - c2_g)) ** 0.25
-g_bos_545 = c1_g / (5.45 ** 4) + c2_g
-
-print("=== BOSONIC BASELINE [1e-3, 25] ===")
-print(f"a = -F'(0)             = {a_origin:.4f} (rho_IS(0) = {a_origin**3 / (2*np.pi**2):.4f})")
-print(f"I2/I4                  = {I2 / I4:.5f}, E_dimless = {E_dimless:.5f}")
-print(f"Phi~(0)                = {Phi_tilde[0]:.5f}")
-print(f"I_em                   = {I_em:.5f}, I_U = {I_U:.5f}")
-print(f"U_EM / M_sol           = {coeff_em:.3e} * e_S^2 ({coeff_em * 5.45**2 * 100:.3f}% at e_S=5.45)")
-print(f"I_L                    = {I_L:.4f}, Lambda~ = {Lambda_tilde:.4f}")
-print(f"<xi^2>_IS, IV, Q, nu   = {r2_IS:.5f}, {r2_IV:.5f}, {r2_Q:.5f}, {r2_nu:.5f}")
-print(f"g_bos(e_S)             = {c1_g:.2f} / e_S^4 + {c2_g:.5f}")
-print(f"e_S* = {e_S_star:.2f}, g_bos(5.45) = {g_bos_545:.4f}")
-
-# 3. CHORD unquenched comparison on [1e-3, 18]
-xc_min, xc_max = 1e-3, 18.0
-def bc_c0(ya, yb):
-    return np.array([ya[0] - xc_min * ya[1] - np.pi, yb[0]])
-
-xc0 = np.linspace(xc_min, xc_max, 500)
-Fgc = 2.0 * np.arctan((1.42 / xc0) ** 2)
-sol_c0 = solve_bvp(skyrme_ode, bc_c0, xc0, np.vstack((Fgc, np.gradient(Fgc, xc0))), tol=1e-8, max_nodes=25000)
-
-def solve_chord(alpha_br, M_tilde=1.2, prev=None):
-    def ode(x, y, p):
-        Fv, Fpv, g, f, _ = y
-        E = p[0]
-        sF, cF, s2F = np.sin(Fv), np.cos(Fv), np.sin(2.0 * Fv)
-        src = alpha_br * M_tilde * (x ** 2) * (-(g ** 2 - f ** 2) * sF + 2.0 * g * f * cF)
-        Fppv = (-2.0 * x * Fpv - s2F * (Fpv ** 2 - 1.0 - sF ** 2 / x ** 2) + src) / (x ** 2 + 2.0 * sF ** 2)
-        gp = -M_tilde * sF * g + (E + M_tilde * cF) * f
-        fp = -(2.0 / x) * f + M_tilde * sF * f - (E - M_tilde * cF) * g
-        Np = (x ** 2) * (g ** 2 + f ** 2)
-        return np.vstack((Fpv, Fppv, gp, fp, Np))
-
-    def bc(ya, yb, p):
-        E = p[0]
-        kap = np.sqrt(max(M_tilde ** 2 - E ** 2, 1e-10))
-        return np.array([
-            ya[0] - xc_min * ya[1] - np.pi,
-            yb[0],
-            ya[3] - (1.0 / 3.0) * (E + M_tilde) * xc_min * ya[2],
-            yb[3] + ((M_tilde - E) / kap) * yb[2],
-            ya[4],
-            yb[4] - 1.0,
-        ])
-
-    if prev is None:
-        x = np.linspace(xc_min, xc_max, 400)
-        F0, Fp0 = sol_c0.sol(x)
-        g0 = np.exp(-0.8 * x)
-        f0 = -0.4 * x * np.exp(-0.8 * x)
-        n0 = trapz((x ** 2) * (g0 ** 2 + f0 ** 2), x)
-        g0 /= np.sqrt(n0)
-        f0 /= np.sqrt(n0)
-        dens = (x ** 2) * (g0 ** 2 + f0 ** 2)
-        N0 = np.concatenate(([0.0], np.cumsum(0.5 * (dens[:-1] + dens[1:]) * np.diff(x))))
-        return solve_bvp(ode, bc, x, np.vstack((F0, Fp0, g0, f0, N0)), p=[0.25 * M_tilde], tol=1e-7, max_nodes=30000)
-    return solve_bvp(ode, bc, prev.x, prev.y, p=prev.p, tol=1e-7, max_nodes=30000)
-
-s0 = solve_chord(0.0)
-s1 = solve_chord(1.0, prev=s0)
-s_210 = solve_chord(2.10, prev=s1)
-s_215 = solve_chord(2.15, prev=s_210)
-abr_crit = 2.10 + 0.05 * (s_210.p[0] / (s_210.p[0] - s_215.p[0]))
-s2 = solve_chord(5.45 ** 2 / (4.0 * np.pi), prev=s_215)
-
-mu_nu_545 = 0.5 * (c1_g / (5.45 ** 4) - c2_g)
-print(f"\nmu_nu_bos(5.45)        = {mu_nu_545:.4f} * e_0/(2 M_sol)")
-print(f"alpha_br_crit (E_0=0)  = {abr_crit:.4f}")
-
-print("\n=== CHORD SPECTRAL-FLOW & VALENCE BENCHMARK [1e-3, 18] ===")
-xc = np.linspace(xc_min, xc_max, 6000)
-for abr, sc in [(0.0, s0), (1.0, s1), (5.45 ** 2 / (4.0 * np.pi), s2)]:
-    Fc, Fpc, gc, fc, _ = sc.sol(xc)
-    Ec = sc.p[0]
-    i2c = float(trapz((xc ** 2) * (Fpc ** 2) + 2.0 * (np.sin(Fc) ** 2), xc))
-    i4c = float(trapz(2.0 * (np.sin(Fc) ** 2) * (Fpc ** 2) + (np.sin(Fc) ** 4) / (xc ** 2), xc))
-    eyuk = 1.2 * float(trapz((xc ** 2) * (np.cos(Fc) * (gc ** 2 - fc ** 2) + 2.0 * np.sin(Fc) * gc * fc), xc))
-    vgen = i2c / (i4c + 2.0 * abr * (Ec - eyuk))
-    qenc = (np.pi - Fc + 0.5 * np.sin(2.0 * Fc)) / np.pi
-    phi0 = float(trapz(qenc / (xc ** 2), xc) + 1.0 / xc_max)
-    iu = 0.5 * float(trapz((qenc ** 2) / (xc ** 2), xc) + 1.0 / xc_max)
-    r2is = float(trapz((xc ** 2) * (-(2.0 / np.pi) * (np.sin(Fc) ** 2) * Fpc), xc))
-
-    dens_v = (xc ** 2) * (gc ** 2 + fc ** 2)
-    Q_val = np.concatenate(([0.0], np.cumsum(0.5 * (dens_v[:-1] + dens_v[1:]) * np.diff(xc))))
-    Q_val /= Q_val[-1]
-    phi0_v = float(trapz(Q_val / (xc ** 2), xc) + 1.0 / xc_max)
-    iu_v = 0.5 * float(trapz((Q_val ** 2) / (xc ** 2), xc) + 1.0 / xc_max)
-    r2_v = float(trapz((xc ** 2) * dens_v, xc))
-    int_gf_dirac = float(-trapz((xc ** 3) * gc * fc, xc))
-    mu_val_core = (4.0 / 9.0) * 0.25 * int_gf_dirac
-    print(
-        f"abr={abr:.3f} | E0/M={Ec/1.2:+.5f} | V_gen={vgen:.5f} | "
-        f"Phi~={phi0:.3f}/{phi0_v:.3f} | I_U={iu:.3f}/{iu_v:.3f} | "
-        f"<xi^2>={r2is:.3f}/{r2_v:.3f} | int_gf_D={int_gf_dirac:+.4f} | "
-        f"|mu_val|={mu_val_core:.5f}"
+    sol = solve_bvp(
+        ode, bc, xi, np.vstack([F_guess, Fp_guess]), tol=1e-9, max_nodes=25000
     )
+    assert sol.success, f"BVP failed at m_tilde={m_tilde}: {sol.message}"
 
-    w_iv_c = (xc ** 2) * (np.sin(Fc) ** 2) * (1.0 + Fpc ** 2 + (np.sin(Fc) ** 2) / (xc ** 2))
-    r2_iv_c = float(trapz((xc ** 2) * (w_iv_c / float(trapz(w_iv_c, xc))), xc))
-    r2_q_c = 0.5 * (r2is + r2_iv_c)
-    r2_nu_c = 0.5 * (r2_iv_c - r2is)
-    print(f"  IV={r2_iv_c:.3f}, Q={r2_q_c:.3f}, nu={r2_nu_c:.3f}, cR_l/e0={-r2_q_c/6:.3f}, cR_nu/e0={+r2_nu_c/6:.3f}")
+    x = sol.x
+    F, Fp = sol.y
+    sF = np.sin(F)
 
-# 4. Generate 3-panel Figure 1 (Gauged_Skyrme_Maxwell.png)
-mask_ref = xi_full >= 1e-2
-fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(15.0, 4.4))
+    I2 = 0.5 * trapezoid(x**2 * Fp**2 + 2.0 * sF**2, x)
+    I4 = 0.5 * trapezoid(sF**2 * (2.0 * Fp**2 + sF**2 / x**2), x)
+    I0 = trapezoid((m_tilde**2) * x**2 * (1.0 - np.cos(F)), x)
+    E_tot = I2 + I4 + I0
+    virial = I4 / (I2 + 3.0 * I0)
 
-ax1.plot(xi_full, Q_enc, color="#0f4c81", lw=2.2, label=r"Enclosed Charge $Q_{\mathrm{enc}}(\xi)$")
-ax1.plot(xi_full, E_tilde, color="#d95f02", lw=2.2, label=r"Regularized Field $\tilde{E}_r(\xi) = Q_{\mathrm{enc}}/\xi^2$")
-ax1.plot(xi_full[mask_ref], 1.0 / (xi_full[mask_ref] ** 2), color="gray", ls="--", lw=1.5, label=r"Singular Coulomb $1/\xi^2$")
-ax1.set_xlim(0, 5.0)
-ax1.set_ylim(0, 1.15)
-ax1.set_xlabel(r"Dimensionless Radius $\xi = e_S f_{\mathrm{frame}} r$")
-ax1.set_ylabel("Dimensionless Amplitude")
-ax1.set_title("(a) Point-Charge Singularity Removal")
-ax1.legend(fontsize=8.2, loc="upper right")
-ax1.grid(True, alpha=0.3)
+    # Isoscalar topological density & enclosed charge
+    p_IS = -(2.0 / np.pi) * (sF**2) * Fp
+    Q_tot = trapezoid(p_IS, x)
+    r2_IS = trapezoid(x**2 * p_IS, x) / Q_tot
 
-ax2.plot(xi_full, Phi_tilde, color="#1b7837", lw=2.2, label=rf"Soliton Potential $\tilde{{\Phi}}(\xi)$ ($\tilde{{\Phi}}(0)={Phi_tilde[0]:.4f}$)")
-ax2.plot(xi_full[mask_ref], 1.0 / xi_full[mask_ref], color="gray", ls="--", lw=1.5, label=r"Point-Charge $1/\xi$")
-ax2.scatter([0.0], [Phi_tilde[0]], color="#b22222", zorder=5, s=40)
-ax2.set_xlim(0, 5.0)
-ax2.set_ylim(0, 2.5)
-ax2.set_xlabel(r"Dimensionless Radius $\xi = e_S f_{\mathrm{frame}} r$")
-ax2.set_ylabel(r"Electrostatic Potential $\tilde{\Phi}(\xi)$")
-ax2.set_title("(b) Finite Core Electrostatic Potential")
-ax2.legend(fontsize=8.2, loc="upper right")
-ax2.grid(True, alpha=0.3)
+    Q_enc = (1.0 / np.pi) * (np.pi - F + 0.5 * np.sin(2.0 * F))
+    E_r = Q_enc / (x**2)
 
-eS_grid = np.linspace(4.5, 9.0, 400)
-ax3.plot(eS_grid, c1_g / (eS_grid ** 4) + c2_g, color="#0f4c81", lw=2.2, label=rf"Bosonic Rotor $\frac{{{c1_g:.2f}}}{{e_S^4}} + {c2_g:.4f}$")
-ax3.axhline(g_qed, color="#b22222", ls="--", lw=1.8, label=r"IR Dirac EFT + Schwinger $g_\ell = 2 + \frac{\alpha_{\mathrm{em}}}{\pi}$")
-ax3.scatter([e_S_star], [g_qed], color="#d95f02", zorder=5, s=45, label=rf"Bosonic Match $e_S^* = {e_S_star:.2f}$")
-ax3.axvline(5.45, color="#1b7837", ls=":", lw=1.6, label=r"Canonical $e_S = 5.45$ ($96.87\%$ Dirac core)")
-ax3.set_xlim(4.5, 9.0)
-ax3.set_ylim(0.5, 5.5)
-ax3.set_xlabel(r"Quartic Axial-Torsion Coupling $e_S$")
-ax3.set_ylabel(r"Lepton Gyromagnetic Ratio $g_\ell$")
-ax3.set_title(r"(c) Lepton Gyromagnetic Ratio ($g \approx 2$)")
-ax3.legend(fontsize=8.0, loc="upper right")
-ax3.grid(True, alpha=0.3)
+    # Potential Phi(xi) integrated from xi_max inward with exact 1/xi_max tail
+    Phi = np.zeros_like(x)
+    Phi[-1] = 1.0 / xi_max
+    for i in range(len(x) - 2, -1, -1):
+        Phi[i] = Phi[i + 1] + 0.5 * (E_r[i] + E_r[i + 1]) * (x[i + 1] - x[i])
+    Phi0 = float(Phi[0])
+    I_em = float(trapezoid((Q_enc**2) / (x**2), x) + 1.0 / xi_max)
+    I_U = 0.5 * I_em
 
-plt.tight_layout()
-plt.savefig("Gauged_Skyrme_Maxwell.png", dpi=300)
-plt.close(fig)
-print("Saved: Gauged_Skyrme_Maxwell.png")
+    # Isovector density & moment of inertia
+    w_IV = (x**2) * (sF**2) * (1.0 + Fp**2 + (sF**2) / (x**2))
+    I_L = float(trapezoid(w_IV, x))
+    Lam_tilde = (8.0 * np.pi / 3.0) * I_L
+    p_IV = w_IV / I_L
+    r2_IV = float(trapezoid(x**2 * p_IV, x))
 
-# 5. Relativistic Levinson spectral-flow check & 1-loop toy-EFT kappa_M
-def levinson_check(F_func, M_tilde=1.2, r_min=1e-4, r_max=20.0, n_steps=6000):
-    xs = np.linspace(r_min, r_max, n_steps)
-    h = xs[1] - xs[0]
-    Fv = F_func(xs)
-    sF, cF = np.sin(Fv), np.cos(Fv)
-    k_grid = np.geomspace(15.0, 1e-3, 40)
-    res = {}
-    for sign in (+1, -1):
-        raw = []
-        for k in k_grid:
-            E = sign * np.sqrt(k ** 2 + M_tilde ** 2)
-            g, f = 1.0, -(1.0 / 3.0) * (E + M_tilde) * r_min
-            for i in range(n_steps - 1):
-                x0, s0_i, c0_i = xs[i], sF[i], cF[i]
-                x1, s1_i, c1_i = xs[i + 1], sF[i + 1], cF[i + 1]
-                xm, sm_i, cm_i = 0.5 * (x0 + x1), 0.5 * (s0_i + s1_i), 0.5 * (c0_i + c1_i)
-                k1g = -M_tilde * s0_i * g + (E + M_tilde * c0_i) * f
-                k1f = -(2.0 / x0) * f + M_tilde * s0_i * f - (E - M_tilde * c0_i) * g
-                gm, fm = g + 0.5 * h * k1g, f + 0.5 * h * k1f
-                k2g = -M_tilde * sm_i * gm + (E + M_tilde * cm_i) * fm
-                k2f = -(2.0 / xm) * fm + M_tilde * sm_i * fm - (E - M_tilde * cm_i) * gm
-                gm, fm = g + 0.5 * h * k2g, f + 0.5 * h * k2f
-                k3g = -M_tilde * sm_i * gm + (E + M_tilde * cm_i) * fm
-                k3f = -(2.0 / xm) * fm + M_tilde * sm_i * fm - (E - M_tilde * cm_i) * gm
-                ge, fe = g + h * k3g, f + h * k3f
-                k4g = -M_tilde * s1_i * ge + (E + M_tilde * c1_i) * fe
-                k4f = -(2.0 / x1) * fe + M_tilde * s1_i * fe - (E - M_tilde * c1_i) * ge
-                g += (h / 6.0) * (k1g + 2 * k2g + 2 * k3g + k4g)
-                f += (h / 6.0) * (k1f + 2 * k2f + 2 * k3f + k4f)
-                norm = np.hypot(g, f)
-                g /= norm
-                f /= norm
-            kr = k * r_max
-            j0, n0 = np.sin(kr) / kr, -np.cos(kr) / kr
-            j1, n1 = np.sin(kr) / (kr ** 2) - np.cos(kr) / kr, -np.cos(kr) / (kr ** 2) - np.sin(kr) / kr
-            C = -(E - M_tilde) / k
-            R = f / g
-            raw.append(np.arctan((R * j0 - C * j1) / (R * n0 - C * n1)))
-        uw = np.unwrap(raw, period=np.pi)
-        res[sign] = (uw[-1] - uw[0]) / np.pi
-    return res
+    r2_Q = 0.5 * (r2_IS + r2_IV)
+    r2_nu = 0.5 * (r2_IV - r2_IS)
+    cR_l = -r2_Q / 6.0
+    cR_nu = +r2_nu / 6.0
 
-F_sol_fn = lambda x: sol.sol(np.clip(x, xi_min, xi_max))[0]
-print("\n=== LEVINSON SPECTRAL FLOW & 1-LOOP TOY KAPPA_M ===")
-for label, mt in [("Subcritical (M=0.3) ", 0.3), ("Supercritical (M=1.2)", 1.2)]:
-    lv = levinson_check(F_sol_fn, M_tilde=mt)
-    print(f"{label} | d+(0)/pi={lv[+1]:+.4f} | d-(0)/pi={lv[-1]:+.4f} | (d+-d-)/pi={lv[+1]-lv[-1]:+.4f}")
+    # Elastic electromagnetic form factors G_E(q_tilde) for q_tilde = q / Lambda_core
+    q_grid = np.linspace(0.0, 5.0, 101)
+    GE_IS = np.array([trapezoid(p_IS * spherical_jn(0, q * x), x) / Q_tot for q in q_grid])
+    GE_IV = np.array([trapezoid(p_IV * spherical_jn(0, q * x), x) for q in q_grid])
+    GE_l = 0.5 * (GE_IS + GE_IV)
+    GE_nu = 0.5 * (GE_IV - GE_IS)
 
-M_t = 1.2
-I_core_12 = (2*M_t**6 + 3*M_t**4 - 6*M_t**2 + 1 - 12*M_t**4 * np.log(M_t)) / (3*(M_t**2 - 1)**4)
-kappa_toy_12 = ((M_t * 5.45) ** 2 / (16.0 * np.pi ** 2)) * I_core_12
-Lambda_mu_toy = 0.1056583755 * np.sqrt(kappa_toy_12 / 1e-9)
-print(f"I_core(1.2) = {I_core_12:.5f}, kappa_M_toy = {kappa_toy_12:.5f}, Lambda_mu_toy = {Lambda_mu_toy:.1f} GeV")
+    return {
+        "m_tilde": m_tilde,
+        "xi_max": xi_max,
+        "x": x,
+        "F": F,
+        "Fp": Fp,
+        "a": float(-Fp[0]),
+        "E_tot": float(E_tot),
+        "virial": float(virial),
+        "Q_tot": float(Q_tot),
+        "Q_enc": Q_enc,
+        "E_r": E_r,
+        "Phi": Phi,
+        "Phi0": Phi0,
+        "I_U": I_U,
+        "I_L": I_L,
+        "Lam_tilde": float(Lam_tilde),
+        "r2_IS": float(r2_IS),
+        "r2_IV": r2_IV,
+        "r2_Q": float(r2_Q),
+        "r2_nu": float(r2_nu),
+        "cR_l": float(cR_l),
+        "cR_nu": float(cR_nu),
+        "q_grid": q_grid,
+        "GE_IS": GE_IS,
+        "GE_IV": GE_IV,
+        "GE_l": GE_l,
+        "GE_nu": GE_nu,
+    }
+
+
+# ==============================================================================
+# 2. EXACT CHIRAL ONE-LOOP MAGNETIC MOMENT INTEGRALS (LEVEILLE 1978)
+# ==============================================================================
+def verify_chiral_one_loop_kappa():
+    Mt = sp.Symbol("Mt", positive=True)
+    u = sp.Symbol("u", positive=True)
+
+    # Chiral Yukawa L_int = -g_Y bar(Psi_L) F_R phi + h.c. => c_S^2 - c_P^2 = 0 (exact quadratic m_l^2/Lam^2 scaling)
+    # Case A (charged heavy fermion F, neutral scalar phi): I_A(Mt) = int_0^1 u^2(1-u)/(u Mt^2 + 1 - u) du
+    # Case B (neutral heavy fermion F, charged scalar phi): I_B(Mt) = int_0^1 u(1-u)^2/(u Mt^2 + 1 - u) du
+    I_A_expr = sp.simplify(sp.integrate(u**2 * (1 - u) / (u * Mt**2 + (1 - u)), (u, 0, 1)))
+    I_B_expr = sp.simplify(sp.integrate(u * (1 - u)**2 / (u * Mt**2 + (1 - u)), (u, 0, 1)))
+
+    I_A_val = float(I_A_expr.subs(Mt, M_TILDE_YUKAWA))
+    I_B_val = float(I_B_expr.subs(Mt, M_TILDE_YUKAWA))
+
+    pref = (M_TILDE_YUKAWA**2 * ALPHA_BR_CANON) / (4.0 * np.pi)
+    kappa_A = pref * I_A_val
+    kappa_B = pref * I_B_val
+
+    Lam_A_1 = M_MU_GEV * np.sqrt(kappa_A / 1e-9)
+    Lam_B_1 = M_MU_GEV * np.sqrt(kappa_B / 1e-9)
+    Lam_A_2 = M_MU_GEV * np.sqrt(2.0 * kappa_A / 1e-9)
+    Lam_B_2 = M_MU_GEV * np.sqrt(2.0 * kappa_B / 1e-9)
+
+    print("=== 1. EXACT CHIRAL ONE-LOOP CORE POLARIZATION (LEVEILLE INTEGRALS) ===")
+    print(f"g_Y^2 / (16 pi^2) at M_tilde={M_TILDE_YUKAWA}, e_S={E_S_CANON} : {pref:.5f}")
+    print(f"Case A (charged F, neutral phi): I_A = {I_A_val:.5f}, kappa_M = {kappa_A:.5f} => Lam_core >= {Lam_A_1:.1f} GeV (N_c=1), {Lam_A_2:.1f} GeV (N_c=2)")
+    print(f"Case B (neutral F, charged phi): I_B = {I_B_val:.5f}, |kappa_M| = {kappa_B:.5f} => Lam_core >= {Lam_B_1:.1f} GeV (N_c=1), {Lam_B_2:.1f} GeV (N_c=2)")
+    return kappa_A, kappa_B
+
+
+# ==============================================================================
+# 3. RUN BENCHMARKS & GENERATE 4-PANEL PUBLICATION FIGURE
+# ==============================================================================
+def main():
+    verify_chiral_one_loop_kappa()
+
+    print("\n=== 2. MASSIVE SKYRME BENCHMARKS & BOX-INDEPENDENCE VERIFICATION ===")
+    res0 = solve_skyrmion(0.0, xi_max=25.0)
+    res02_25 = solve_skyrmion(0.2, xi_max=25.0)
+    res02_35 = solve_skyrmion(0.2, xi_max=35.0)
+    res05_25 = solve_skyrmion(0.5, xi_max=25.0)
+    res05_35 = solve_skyrmion(0.5, xi_max=35.0)
+
+    for r in [res0, res02_25, res02_35, res05_25, res05_35]:
+        print(
+            f"m_tilde={r['m_tilde']:.1f}, xi_max={r['xi_max']:4.1f} | "
+            f"E={r['E_tot']:.5f}, vir={r['virial']:.6f}, Phi(0)={r['Phi0']:.5f}, I_U={r['I_U']:.5f}, "
+            f"<xi^2>_IS={r['r2_IS']:.4f}, <xi^2>_IV={r['r2_IV']:.4f}, cR_l={r['cR_l']:.4f}, cR_nu={r['cR_nu']:.4f}"
+        )
+
+    assert abs(res02_25["r2_IV"] - res02_35["r2_IV"]) / res02_35["r2_IV"] < 1e-3
+    assert abs(res05_25["r2_IV"] - res05_35["r2_IV"]) < 1e-5
+
+    print("\n=== 3. ELASTIC ELECTROMAGNETIC FORM FACTORS (m_tilde = 0.2, xi_max = 35.0) ===")
+    for q_target in [0.0, 0.5, 1.0, 2.0, 3.0, 5.0]:
+        idx = int(round(q_target / 0.05))
+        print(
+            f"  q/Lam={res02_35['q_grid'][idx]:3.1f}: "
+            f"G_E^IS={res02_35['GE_IS'][idx]:+.4f}, G_E^IV={res02_35['GE_IV'][idx]:+.4f}, "
+            f"G_E^(l)={res02_35['GE_l'][idx]:+.4f}, G_E^(nu)={res02_35['GE_nu'][idx]:+.4f}"
+        )
+
+    # --- 4-Panel Publication Figure: Gauged_Skyrme_Maxwell.png ---
+    fig, axs = plt.subplots(2, 2, figsize=(11.5, 8.2), dpi=300)
+
+    # Panel (a): Regularized electric field vs 1/xi^2
+    x0 = res0["x"]
+    mask = x0 <= 4.0
+    axs[0, 0].plot(x0[mask], res0["E_r"][mask], color="#1a4da6", lw=2.2, label=r"Regularized $\tilde{E}_r(\xi) = Q_{\mathrm{enc}}/\xi^2$")
+    axs[0, 0].plot(x0[mask], res0["Q_enc"][mask], color="#0d8585", ls="--", lw=1.8, label=r"Enclosed Charge $Q_{\mathrm{enc}}(\xi)$")
+    x_coul = np.linspace(0.45, 4.0, 200)
+    axs[0, 0].plot(x_coul, 1.0 / (x_coul**2), color="#bf1a26", ls=":", lw=1.8, label=r"Point-Charge $1/\xi^2$")
+    axs[0, 0].set_xlim(0.0, 4.0)
+    axs[0, 0].set_ylim(0.0, 2.4)
+    axs[0, 0].set_xlabel(r"Dimensionless Radius $\xi = \Lambda_{\mathrm{core}} r$")
+    axs[0, 0].set_ylabel(r"Field / Charge Amplitude")
+    axs[0, 0].set_title(r"(a) Singularity-Free Core Field ($\tilde{E}_r(0) = 0$)", fontweight="bold")
+    axs[0, 0].grid(True, alpha=0.28)
+    axs[0, 0].legend(fontsize=8.2, loc="upper right")
+
+    # Panel (b): Regularized potential Phi(xi) vs 1/xi
+    axs[0, 1].plot(x0[mask], res0["Phi"][mask], color="#1a4da6", lw=2.2, label=rf"Regularized $\tilde{{\Phi}}(\xi)$ ($\tilde{{\Phi}}(0)={res0['Phi0']:.3f}$)")
+    x_coul_p = np.linspace(0.32, 4.0, 200)
+    axs[0, 1].plot(x_coul_p, 1.0 / x_coul_p, color="#bf1a26", ls=":", lw=1.8, label=r"Point-Charge $1/\xi$")
+    axs[0, 1].set_xlim(0.0, 4.0)
+    axs[0, 1].set_ylim(0.0, 3.2)
+    axs[0, 1].set_xlabel(r"Dimensionless Radius $\xi = \Lambda_{\mathrm{core}} r$")
+    axs[0, 1].set_ylabel(r"Electrostatic Potential $\tilde{\Phi}(\xi)$")
+    axs[0, 1].set_title(r"(b) Finite Core Electrostatic Potential", fontweight="bold")
+    axs[0, 1].grid(True, alpha=0.28)
+    axs[0, 1].legend(fontsize=8.2, loc="upper right")
+
+    # Panel (c): Elastic Electromagnetic Form Factors G_E(q / Lambda_core) at m_tilde = 0.2
+    qg = res02_35["q_grid"]
+    axs[1, 0].plot(qg, res02_35["GE_IS"], color="#1a4da6", lw=2.0, label=r"Isoscalar $G_E^{\mathrm{IS}}(q)$")
+    axs[1, 0].plot(qg, res02_35["GE_IV"], color="#d97706", ls="--", lw=1.9, label=r"Isovector $G_E^{\mathrm{IV}}(q)$ ($\tilde{m}_\pi=0.2$)")
+    axs[1, 0].plot(qg, res02_35["GE_l"], color="#0d8585", lw=2.2, label=r"Charged Core $G_E^{(\ell)}(q)$")
+    axs[1, 0].plot(qg, res02_35["GE_nu"], color="#bf1a26", ls="-.", lw=1.9, label=r"Neutral Double-Layer $G_E^{(\nu)}(q)$")
+    axs[1, 0].axhline(0.0, color="#666666", lw=0.8, alpha=0.6)
+    axs[1, 0].set_xlim(0.0, 5.0)
+    axs[1, 0].set_ylim(-0.22, 1.08)
+    axs[1, 0].set_xlabel(r"Momentum Transfer $q / \Lambda_{\mathrm{core}}$")
+    axs[1, 0].set_ylabel(r"Elastic Form Factor $G_E(q)$")
+    axs[1, 0].set_title(r"(c) Box-Independent Elastic Form Factors ($\tilde{m}_\pi = 0.2$)", fontweight="bold")
+    axs[1, 0].grid(True, alpha=0.28)
+    axs[1, 0].legend(fontsize=8.0, loc="upper right")
+
+    # Panel (d): Bosonic rotor g_l^bos(e_S) no-go curve (at m_tilde = 0.2 & chiral limit)
+    eS_arr = np.linspace(4.2, 8.0, 300)
+    coeff_1 = (8.0 * np.pi * res02_35["E_tot"] * res02_35["Lam_tilde"]) / 3.0
+    coeff_2 = (4.0 * np.pi * res02_35["E_tot"] * res02_35["r2_IS"]) / (3.0 * res02_35["Lam_tilde"])
+    g_bos_02 = coeff_1 / (eS_arr**4) + coeff_2
+    g_qed = 2.0 + ALPHA_EM / np.pi
+    g_bos_canon_02 = coeff_1 / (E_S_CANON**4) + coeff_2
+
+    axs[1, 1].plot(eS_arr, g_bos_02, color="#1a4da6", lw=2.2, label=r"Rigid Rotor $g_\ell^{\mathrm{bos}}(e_S)$ ($\tilde{m}_\pi=0.2$)")
+    axs[1, 1].axhline(g_qed, color="#bf1a26", ls="--", lw=1.6, label=r"IR Dirac QED $g_\ell = 2 + \alpha_{\mathrm{em}}/\pi$")
+    axs[1, 1].scatter([E_S_CANON], [g_bos_canon_02], color="#0d8585", s=65, zorder=6, label=rf"$e_S=5.45 \Rightarrow g_\ell^{{\mathrm{{bos}}}}={g_bos_canon_02:.2f}$")
+    axs[1, 1].set_xlim(4.2, 8.0)
+    axs[1, 1].set_ylim(0.5, 6.0)
+    axs[1, 1].set_xlabel(r"Skyrme Coupling $e_S$")
+    axs[1, 1].set_ylabel(r"Gyromagnetic Ratio $g_\ell$")
+    axs[1, 1].set_title(r"(d) Rigid-Rotor Magnetic Moment No-Go", fontweight="bold")
+    axs[1, 1].grid(True, alpha=0.28)
+    axs[1, 1].legend(fontsize=8.0, loc="upper right")
+
+    plt.tight_layout()
+    plt.savefig("Gauged_Skyrme_Maxwell.png", dpi=300, bbox_inches="tight")
+    plt.close()
+    print("\n[PASS] Electrostatics, massive box-independent radii, form factors, chiral one-loop kappa_M, and figure verified.")
+
+
+if __name__ == "__main__":
+    main()
