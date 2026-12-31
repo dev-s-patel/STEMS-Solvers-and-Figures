@@ -1,24 +1,23 @@
-# Chiral-Frame Skyrme–Maxwell Solitons: Stability, Coupled Dirac Spectral Flow, and Electromagnetic Form Factors — Verification Suite
+# Non-Perturbative Soliton Barriers, Chimera Baryons, and Colored pNGB Dynamics in the Sp(4) Model M8+ Composite-Higgs Sector — Verification Suite
 
 [![Zenodo Concept DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23375614.svg)](https://doi.org/10.5281/zenodo.23375614)
 [![Zenodo Software](https://zenodo.org/badge/DOI/10.5281/zenodo.25253097.svg)](https://doi.org/10.5281/zenodo.25253097)
 [![ORCID](https://img.shields.io/badge/ORCID-0009--0003--1557--244X-a6ce39)](https://orcid.org/0009-0003-1557-244X)
 [![Python](https://img.shields.io/badge/Python-3.8%2B-3776ab)](https://www.python.org/)
 
-Fourth-order Lobatto IIIA boundary-value collocation solvers, Sturm–Liouville radial breathing eigensolvers, coupled Skyrme–Dirac boundary-value integrators, relativistic Levinson spectral-flow verifiers, chiral one-loop core polarization (`SymPy`) proofs, and publication figure pipelines accompanying:
+Fourth-order Lobatto IIIA boundary-value collocation solvers, transverse S<sup>5</sup> Sturm–Liouville eigensolvers, coupled SU(2)<sub>L</sub>-gauged Skyrmion barrier integrators, Callan–Coleman–Wess–Zumino (CCWZ) Coleman–Weinberg Higgs potential root-finders, exact one-loop Leveille dipole verifiers, GMOR colored pNGB/leptoquark spectrum calculators, proton-decay (p → K<sup>+</sup>ν) audits, and publication PDF figure pipelines accompanying:
 
-> Dev S. Patel, *Chiral-Frame Skyrme–Maxwell Solitons: Stability, Coupled Dirac Spectral Flow, and Electromagnetic Form Factors*, Zenodo Preprint (2026). DOI: `10.5281/zenodo.23375614`.
+> Dev S. Patel, *Non-Perturbative Soliton Barriers, Chimera Baryons, and Colored pNGB Dynamics in the Sp(4) Model M8+ Composite-Higgs Sector*, Zenodo Preprint (2026). DOI: `10.5281/zenodo.23375614`.
 
 ---
 
 ## 1. Theoretical & Computational Overview
 
-This repository verifies the classical stability, coupled constituent Dirac spectral flow, singularity-free U(1)<sub>em</sub> electrodynamics, box-independent elastic electromagnetic form factors, and infrared EFT matching of Q = 1 heavy composite topological solitons in an internal SU(2) chiral-frame Skyrme–Maxwell EFT minimally coupled to covariant TEGR/GR below f<sub>frame</sub> ≪ E<sub>P</sub>:
+This repository verifies the three dynamical pillars of the asymptotically free Sp(4) Model M8+ composite-Higgs sector (4ψ<sub>4</sub> + 6χ<sub>q,5</sub> + 1χ<sub>l,5</sub>, b<sub>0</sub> = 5, b<sub>1</sub> = −21, Λ<sub>conf</sub> = 10 TeV) anchored at f<sub>H</sub> ∈ [1.00, 1.25] TeV (lower LHC edge 850 GeV, e<sub>S</sub> = 5.45, Λ<sub>core</sub> ∈ [5.45, 6.81] TeV) in a single canonical ChPT/Skyrme normalization:
 
-* **Generalized Virial Stability, Anisotropic Hessian & Hyperbolicity:** Stabilizes 3D Q = 1 solitons via I<sub>4</sub> = I<sub>2</sub> + 3I<sub>0</sub> (I<sub>2</sub> = I<sub>4</sub> ≡ E<sub>0</sub> in the chiral limit) with strictly positive-definite 2 × 2 anisotropic shear Hessian (Tr(ℋ) = (14/3) E<sub>0</sub> > 0, det(ℋ) = (32/9) E<sub>0</sub><sup>2</sup> > 0), Frobenius core regularity (ρ̃<sub>E</sub>(0) = 973.0769 at c<sub>1</sub> = 8.0301), and caustic-free subluminal Cauchy hyperbolicity (c<sub>s,⊥</sub>(0)/c ≈ 0.7451).
-* **Coupled Constituent Dirac Co-Localization & Breathing Spectrum:** Solves the quenched and unquenched Kahana–Ripka Skyrme–Dirac system (M̃ = 1.2, α<sub>br</sub> ∈ [0, 2.364]) confirming 96.87%–98.97% Bhattacharyya core co-localization and 𝒱<sub>gen</sub> ≈ 1, while Sturm–Liouville diagonalization proves σ(ℒ<sub>SL</sub>) = [0, ∞) (𝒬(0) ≈ 18.12 > 0) and bounds the minimal SU(2) sector to a single generation (1 : 2.8538 : 4.4225).
-* **Callan–Witten U(1)<sub>em</sub> Electrostatics & Box-Independent Form Factors:** Verifies relativistic Levinson spectral-flow conservation (L = L<sub>val</sub> + L<sub>sea</sub> = 1, q<sub>ν</sub> = 0, q<sub>ℓ</sub> = −e<sub>0</sub>), proves r → 0 Coulomb singularity removal (E<sub>r</sub>(0) = 0, Φ̃(0) = 1.41663, I<sub>U</sub> = 0.48416), and evaluates strictly finite, box-independent charge radii and elastic electromagnetic form factors G<sub>E</sub><sup>IS</sup>(q), G<sub>E</sub><sup>IV</sup>(q), G<sub>E</sub><sup>(ℓ)</sup>(q), and G<sub>E</sub><sup>(ν)</sup>(q) for m̃<sub>π</sub> > 0.
-* **Chiral One-Loop Core Polarization & Dual Structural No-Go Results:** Establishes both the rigid-cranked hedgehog magnetic-moment no-go and the chiral-limit mass-hierarchy no-go (M<sub>sol</sub> ∈ [1.61, 8.20] TeV), matching virtual core excitations onto light Standard Model leptons via exact chiral Leveille one-loop integrals (κ<sub>M,A</sub><sup>core</sup> = +0.01795, κ<sub>M,B</sub><sup>core</sup> = −0.01930 per doublet) bracketing Λ<sub>core</sub> ∈ [0.656, 3.34] TeV.
+* **Pillar 1 — Electroweak Soliton Barriers & c<sub>+</sub> < 0 EFT Breakdown:** Establishes that the custodial S<sup>3</sup> ⊂ S<sup>5</sup> hedgehog (M<sub>cl</sub> = 13.380 f<sub>H</sub> ∈ [11.373, 16.725] TeV) is a bosonic index-1 unwinding barrier inside SU(4)/Sp(4) ≅ S<sup>5</sup> (π<sub>3</sub>(S<sup>5</sup>) = π<sub>4</sub>(S<sup>5</sup>) = 0, k<sub>WZW</sub> = 4 even) with a single transverse h/η tachyonic eigenmode (λ<sub>⊥,0</sub> = −5.42378, |ω<sub>⊥</sub>| = 12.69 TeV, τ<sub>unwind</sub> ~ 5.19 × 10<sup>−29</sup> s). Proves that the radiative c<sub>+</sub> < 0 drift and integrated-out singlet scalar exchange (Δc<sub>+</sub><sup>(S)</sup> = −2.441 × 10<sup>−4</sup>, consistent with ℓ<sub>1</sub> + ℓ<sub>2</sub> > 0 positivity) breach local Legendre convexity (κ<sub>+</sub><sup>loc</sup> = −0.2331) at k ~ f<sub>H</sub>, mandating dynamical scalar or 𝒪(∂<sup>6</sup>) stabilization, and solves the full SU(2)<sub>L</sub>-gauged barrier (−0.208% screening).
+* **Pillar 2 — Chimera Baryons (ψψχ<sub>q</sub>, ψψχ<sub>l</sub>), Finite CCWZ Higgs Lock & Muon g − 2:** Solves the exact 4 × 4 CCWZ top-partner mass matrix in the minimal 5 + 1 embedding, proving zero quadratic divergence, enforcing the M<sub>1</sub> < M<sub>Q</sub> EWSB selection rule, locking m<sub>t</sub>(1 TeV) = 150.08 GeV and m<sub>h</sub> = 125.1 GeV with HL-LHC-accessible top partners (M<sub>X5/3</sub> = M<sub>T1</sub> ∈ {1.375, 1.662, 2.168} TeV), and softening little-hierarchy tuning by 20–27% (Δ<sub>A</sub> = 17.4, 23.8, 36.0). Evaluates exact one-loop Leveille core polarization for ψψχ<sub>l</sub> partners (|Δa<sub>μ</sub>| ∈ [1.73, 4.02] × 10<sup>−11</sup> ≪ 10<sup>−9</sup>) and anchors the partial-compositeness (ε<sub>0</sub> = 0.0212) and ΔL = 2 Majorana (⟨χ<sub>l</sub>χ<sub>l</sub>⟩ ≠ 0) handoff.
+* **Pillar 3 — Colored SU(7)/SO(7) pNGBs, φ<sub>LQ</sub> Proton Decay & ℤ<sub>2</sub> Defect:** Computes the 33-pNGB spectrum (5 EW + 27 SU(7)/SO(7) + 1 anomaly-free U(1) singlet a with Q<sub>ψ</sub> : Q<sub>χ</sub> = 7 : −2), derives minimum gauge-invariant bare masses (m<sub>χq</sub> ≥ 112.5 GeV, m<sub>χl</sub> ≥ 547.5 GeV) clearing LHC Run-2 bounds, proves Super-Kamiokande p → K<sup>+</sup>ν protection via exact microscopic U(1)<sub>B</sub> conservation (λ<sub>QQ</sub><sup>ds</sup> = 0; Planck-suppressed τ = 2.58 × 10<sup>39</sup> yr), and verifies prompt strong dissolution of the π<sub>3</sub>(SU(7)/SO(7)) = ℤ<sub>2</sub> defect above Λ<sub>conf</sub> (τ<sub>def</sub> ~ 4.92 × 10<sup>−28</sup> s).
 
 ---
 
@@ -26,17 +25,15 @@ This repository verifies the classical stability, coupled constituent Dirac spec
 
 ```text
 STEMS-Solvers-and-Figures/
-├── 01_Soliton_Stability_and_BVP/
-│   ├── run_stems_soliton_solver.py
-│   └── STEMS_Soliton_Diagnostics.png
-├── 02_Spin_Quantization_and_Spectra/
-│   ├── run_stems_spectral_solver.py
-│   ├── soliton_spinor_overlap.py
-│   ├── STEMS_Spectral_Diagnostics.png
-│   └── STEMS_Spinor_Overlap.png
-├── 03_Skyrme_Maxwell_Electrodynamics/
-│   ├── run_gauged_skyrme_maxwell_chiral_soliton.py
-│   └── Gauged_Skyrme_Maxwell.png
+├── 01__Soliton_Barriers_cPlus/
+│   ├── run_soliton_barriers_cplus.py
+│   └── STEMS_Soliton_Barriers_cPlus.pdf
+├── 02__Chimera_CCWZ_Higgs/
+│   ├── run_chimera_ccwz_higgs.py
+│   └── STEMS_Chimera_CCWZ_Higgs.pdf
+├── 03__Colored_pNGB_LQ_Z2/
+│   ├── run_colored_pngb_lq_z2.py
+│   └── STEMS_Colored_pNGB_LQ_Z2.pdf
 └── README.md
 ```
 
@@ -44,20 +41,20 @@ STEMS-Solvers-and-Figures/
 
 ## 3. Key Quantitative Verification Benchmarks
 
-* **Ground-State Hedgehog BVP (`01_Soliton_Stability_and_BVP`, α<sub>4</sub> = 1):**
-  * Inner/outer Robin collocation convergence (ε = 10<sup>−4</sup>, N = 2000): c<sub>1</sub> = 8.0301, ρ̃<sub>E</sub>(0) = 973.0769, I<sub>2</sub>/I<sub>4</sub> = 1.00000, Q = 1.00000, C<sub>∞</sub> ≈ 1.0798 α<sub>4</sub>
-  * Anisotropic Hessian & hyperbolicity: Tr(ℋ) = (14/3) E<sub>0</sub>, det(ℋ) = (32/9) E<sub>0</sub><sup>2</sup>, c<sub>s,⊥</sub>(0)/c ≈ 0.7451
-* **Coupled Skyrme–Dirac Overlap & Breathing Spectrum (`02_Spin_Quantization_and_Spectra`):**
-  * Quenched (α<sub>br</sub> = 0, M̃ = 1.2): Ẽ/M̃ = +0.26317, 𝒱<sub>gen</sub> = 0.99876, 𝒪<sub>core</sub> = **98.97%**
-  * Unquenched (e<sub>S</sub> = 5.45, α<sub>br</sub> = 2.364, M̃ = 1.2): Ẽ/M̃ = −0.02013, 𝒱<sub>gen</sub> = 0.99672, 𝒪<sub>core</sub> = **96.87%**
-  * Sturm–Liouville breathing operator: 𝒬(0) ≈ 18.12 > 0, λ̃<sub>1</sub>(12.0) = 0.1322, λ̃<sub>1</sub>(18.0) = 0.0611, λ̃<sub>1</sub>(24.0) = 0.0348 (zero tachyonic modes)
-  * 1D spherical Bessel cavity ratios: 1 : 2.8538 : 4.4225 (vs. observed charged leptons 1 : 206.7683 : 3477.150)
-* **Electrostatics, Massive Form Factors & Chiral Core Polarization (`03_Skyrme_Maxwell_Electrodynamics`):**
-  * Chiral-limit electrostatic baseline: E<sub>r</sub>(0) = 0, Φ̃(0) = 1.41663, I<sub>U</sub> = 0.48416, U<sub>EM</sub>/M<sub>sol</sub> = 0.144% at e<sub>S</sub> = 5.45
-  * Massive box-independent benchmark (m̃<sub>π</sub> = 0.2, ξ<sub>max</sub> ∈ [25, 35], I<sub>4</sub>/(I<sub>2</sub> + 3I<sub>0</sub>) = 0.999999): Ẽ<sub>tot</sub> = 5.87629, I<sub>L</sub> = 5.0728, ⟨ξ<sup>2</sup>⟩<sub>IS</sub> = 1.0351, ⟨ξ<sup>2</sup>⟩<sub>IV</sub> = 4.8591, c<sub>R</sub><sup>(ℓ)</sup>/e<sub>0</sub> = −0.4912, c<sub>R</sub><sup>(ν)</sup>/e<sub>0</sub> = +0.3187
-  * Massive box-independent benchmark (m̃<sub>π</sub> = 0.5): Ẽ<sub>tot</sub> = 6.13591, I<sub>L</sub> = 3.8322, ⟨ξ<sup>2</sup>⟩<sub>IS</sub> = 0.8355, ⟨ξ<sup>2</sup>⟩<sub>IV</sub> = 2.0009, c<sub>R</sub><sup>(ℓ)</sup>/e<sub>0</sub> = −0.2364, c<sub>R</sub><sup>(ν)</sup>/e<sub>0</sub> = +0.0971
-  * Elastic form factor G<sub>E</sub><sup>(ℓ)</sup>(q/Λ<sub>core</sub>) (m̃<sub>π</sub> = 0.2): 1.0000 (0) → 0.9056 (0.5) → 0.7325 (1.0) → 0.3862 (2.0) → 0.1529 (3.0) → 0.0076 (5.0); neutral double-layer G<sub>E</sub><sup>(ν)</sup> peaks at −0.1409 near q = 2Λ<sub>core</sub>
-  * Chiral Leveille one-loop core polarization (M̃ = 1.2, e<sub>S</sub> = 5.45): κ<sub>M,A</sub><sup>core</sup> = +0.01795, κ<sub>M,B</sub><sup>core</sup> = −0.01930 ⇒ Λ<sub>core</sub> ≥ 447.6–464.2 GeV (N<sub>c</sub> = 1), Λ<sub>core</sub> ≥ 633.0–656.4 GeV (N<sub>c</sub> = 2), bracketing Λ<sub>core</sub> ∈ [0.656, 3.34] TeV
+* **Pillar 1 — Soliton Barriers & c<sub>+</sub> Stability (`01__Soliton_Barriers_cPlus`, e<sub>S</sub> = 5.45, g = 0.6529):**
+  * Custodial S<sup>3</sup> baseline (canonical Robin BCs): a = 2.00753, Q = 1.000004, I<sub>2</sub> = 2.90124, I<sub>4</sub> = 2.90154, I<sub>2</sub>/I<sub>4</sub> = 0.999897, M<sub>cl</sub>(S<sup>3</sup>) = {11.373, 13.380, 16.725} TeV for f<sub>H</sub> = {0.85, 1.00, 1.25} TeV
+  * S<sup>5</sup> transverse Sturm–Liouville mode: 1 tachyonic mode λ<sub>⊥,0</sub> = −5.42378, |ω<sub>⊥</sub>| = 12.69 TeV, τ<sub>unwind</sub> ~ 5.19 × 10<sup>−29</sup> s (stabilization requires m<sub>η</sub> > 24.89 TeV vs. physical 508 GeV)
+  * 𝒪(∂<sup>4</sup>) c<sub>+</sub> < 0 breakdown: κ<sub>+</sub><sup>loc</sup> = −0.2331 (at ξ = 1.044); pure-Skyrme RG drift κ<sub>+</sub>(f<sub>H</sub>) = −0.2750, κ<sub>+</sub>(m<sub>W</sub>) = −0.8829; integrated-out singlet scalar (M<sub>S</sub> = 4f<sub>H</sub>, c<sub>S</sub> = 1) gives Δc<sub>+</sub><sup>(S)</sup> = −2.441 × 10<sup>−4</sup> ⇒ κ<sub>+</sub>(0) = −0.8660, κ<sub>+</sub>(f<sub>H</sub>) = −1.2042
+  * Coupled SU(2)<sub>L</sub>-gauged barrier (γ<sub>YM</sub> = 69.679): a<sub>max</sub> = 0.00329, −0.208% gauge screening, M<sub>barrier</sub> = {11.349, 13.352, 16.690} TeV
+* **Pillar 2 — Chimera Baryons & CCWZ Higgs Potential (`02__Chimera_CCWZ_Higgs`, M<sub>1</sub>/M<sub>Q</sub> = 0.86, y<sub>L</sub> = y<sub>R</sub>):**
+  * Top-partner lock (m<sub>t</sub>(1 TeV) = 150.08 GeV, m<sub>h</sub> = 125.1 GeV): y<sub>L</sub> = y<sub>R</sub> = 1.599–1.600, M<sub>X5/3</sub> = M<sub>T1</sub> = {1.375, 1.662, 2.168} TeV, M<sub>T2</sub> = {1.779, 2.125, 2.720} TeV
+  * Little-hierarchy tuning softening: Δ<sub>A</sub><sup>CCWZ</sup> = {17.4, 23.8, 36.0} vs. pure sin<sup>2</sup>θ {21.8, 31.0, 49.5} (−20.2% to −27.3%)
+  * Leptonic chimera muon g − 2 (4× multiplicity, M̃ = 1.2): Δa<sub>μ</sub><sup>core</sup> ∈ [+1.73, +3.73] × 10<sup>−11</sup> (Case A) and [−4.02, −1.86] × 10<sup>−11</sup> (Case B) ≪ 10<sup>−9</sup>; partial-compositeness handoff ε<sub>L</sub>ε<sub>R</sub> = 4.5068 × 10<sup>−4</sup> (ε<sub>0</sub> = 0.0212), double-seesaw Λ<sub>UV</sub> = 56.5 TeV
+* **Pillar 3 — Colored SU(7)/SO(7) pNGBs, φ<sub>LQ</sub> Proton Decay & ℤ<sub>2</sub> Defect (`03__Colored_pNGB_LQ_Z2`, α<sub>s</sub> = 0.085):**
+  * Pure QCD-loop floors at f<sub>H</sub> = 1.00 TeV (m<sub>ρχ</sub> = 4 TeV): π<sub>8</sub> = 1.162 TeV, π<sub>6</sub> = 1.225 TeV, φ<sub>LQ</sub> = 0.775 TeV (MAC-boosted 1.59×: 1.848, 1.948, 1.232 TeV)
+  * Minimum bare masses clearing Run-2 floors: m<sub>χq</sub> ≥ 112.5 GeV, m<sub>χl</sub> ≥ 547.5 GeV; benchmark (150, 550) GeV ⇒ π<sub>8</sub> = 1.597 TeV, π<sub>6</sub> = 1.643 TeV, φ<sub>LQ</sub> = 1.844 TeV, s<sub>0</sub> = 1.986 TeV
+  * Proton decay (p → K<sup>+</sup>ν, Super-K > 5.9 × 10<sup>33</sup> yr): unprotected PC excluded (τ = 7.21 × 10<sup>9</sup>–2.35 × 10<sup>20</sup> yr); microscopic U(1)<sub>B</sub> enforces λ<sub>QQ</sub><sup>ds</sup> = 0, with Planck-suppressed ΔB = 1 giving |λ<sub>eff</sub>| = 1.39 × 10<sup>−28</sup> ⇒ τ = 2.58 × 10<sup>39</sup> yr
+  * π<sub>3</sub>(SU(7)/SO(7)) = ℤ<sub>2</sub> defect: M<sub>def</sub> ∈ [13.38, 21.27] TeV at f<sub>H</sub> = 1.00 TeV; prompt strong dissolution above Λ<sub>conf</sub> = 10 TeV gives τ<sub>def</sub> ~ 4.92 × 10<sup>−28</sup> s (zero relic danger)
 
 ---
 
@@ -66,10 +63,9 @@ STEMS-Solvers-and-Figures/
 Requires Python 3.8+ with `numpy`, `scipy`, `sympy`, and `matplotlib`. Execute directly from the repository root:
 
 ```bash
-python3 01_Soliton_Stability_and_BVP/run_stems_soliton_solver.py
-python3 02_Spin_Quantization_and_Spectra/soliton_spinor_overlap.py
-python3 02_Spin_Quantization_and_Spectra/run_stems_spectral_solver.py
-python3 03_Skyrme_Maxwell_Electrodynamics/run_gauged_skyrme_maxwell_chiral_soliton.py
+python3 01__Soliton_Barriers_cPlus/run_soliton_barriers_cplus.py
+python3 02__Chimera_CCWZ_Higgs/run_chimera_ccwz_higgs.py
+python3 03__Colored_pNGB_LQ_Z2/run_colored_pngb_lq_z2.py
 ```
 
 ---
@@ -79,7 +75,7 @@ python3 03_Skyrme_Maxwell_Electrodynamics/run_gauged_skyrme_maxwell_chiral_solit
 ```bibtex
 @misc{patel2026stems,
   author    = {Patel, Dev S.},
-  title     = {{Chiral-Frame Skyrme--Maxwell Solitons: Stability, Coupled Dirac Spectral Flow, and Electromagnetic Form Factors}},
+  title     = {{Non-Perturbative Soliton Barriers, Chimera Baryons, and Colored pNGB Dynamics in the Sp(4) Model M8+ Composite-Higgs Sector}},
   year      = {2026},
   month     = {dec},
   publisher = {Zenodo},
