@@ -1,4 +1,4 @@
-# Non-Perturbative Soliton Barriers, Chimera Baryons, and Colored pNGB Dynamics in the Sp(4) Model M8+ Composite-Higgs Sector — Verification Suite
+# Non-Perturbative Soliton Barriers, Chimera Baryons, and Colored pNGB Dynamics in the Sp(4) Model M8+ Composite-Higgs Sector: Verification Suite
 
 [![Zenodo Concept DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23375614.svg)](https://doi.org/10.5281/zenodo.23375614)
 [![Zenodo Software](https://zenodo.org/badge/DOI/10.5281/zenodo.25253097.svg)](https://doi.org/10.5281/zenodo.25253097)
